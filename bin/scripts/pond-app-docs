@@ -10,6 +10,9 @@
 # "## <app>:" is left out and named on stderr.
 set -u
 
+# A shell started by ssh or a hook may lack the folders the tools live in.
+PATH="$HOME/.local/bin:$HOME/.config/bin/scripts:$HOME/.nix-profile/bin:$PATH"
+
 apps=(ct dv iac screencap codehealth lockstep notify)
 secondsBeforeAToolIsGivenUp=5
 gathered="${CLAUDE_CONFIG_DIR:-$HOME/.config/claude}/pond-app-docs.md"
