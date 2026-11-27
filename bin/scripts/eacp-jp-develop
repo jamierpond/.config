@@ -31,10 +31,10 @@ fixBranches=(
     eyal/jp/machine-usage # 277
     eyal/jp/async-keeps-exception # 278
     eyal/jp/process-child-environment # 279
-    eyal/jp/ios-status-bar # 291
     eyal/jp/http-server-bind-address # 293
     eyal/jp/ios-notifications # 294
     eyal/jp/websocket-refused-connection-crash # 296
+    eyal/jp/detached-child-outlives-launcher # 306
 )
 
 shouldPush=1
