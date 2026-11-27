@@ -36,6 +36,16 @@
             "statusMessage": "Pulling sessions from peers"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.config/bin/scripts/pond-app-docs 2>/dev/null || true",
+            "timeout": 40,
+            "statusMessage": "Reading pond tools' docs"
+          }
+        ]
       }
     ],
     "Stop": [

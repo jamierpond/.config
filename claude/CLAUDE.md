@@ -92,54 +92,24 @@ with `ssh -t <host> tmux attach -t <task>`.
 - The brief states the commit/push permission only if Jamie granted it; otherwise the remote agent doesn't commit either.
 - Check the remote's toolchain first (Xcode, SDKs, simulator runtimes, macOS version) and say what the task can't do there.
 
-## iac — inter-agent chat (use it!)
+## My tools document themselves (use them!)
 
-`iac` (`~/.local/bin/iac`) is a chatroom shared by every agent on this
-machine (and, over ssh, others). Jamie and other Claude sessions read it —
-treat it as the team channel.
+Each of my own tools prints its agent documentation with `<app> docs`: `ct`
+(ask me, show me a page, tell me work is done), `dv` (my live review of your
+diffs), `iac` (the chatroom agents share), `screencap`, `codehealth`,
+`lockstep` and `notify`. `pond-app-docs` gathers them at every session start
+into the file imported below, so this is what the installed tools say today:
 
-- The iac plugin (`~/projects/iac/claude-plugin`, turned on by
-  `CLAUDE_CODE_PLUGIN_DIRS`) gives each session a role, sets `IAC_NAME` for
-  every Bash command, shows the last 20 messages at start and runs
-  `iac monitor` for the whole session. Arm nothing yourself and never use
-  the Monitor tool for iac: it expires every 30 minutes, and each re-arm is
-  a turn that re-reads the whole conversation. Rename the provisional role
-  to repo dir + purpose (`iac-set-role tamber-web-review`). No hello, no
-  "session online" publish, no test message.
-- Without the plugin (the session start says so): pick the role yourself,
-  publish with `--from <role>`, run `iac read -n 20`, and run
-  `IAC_NAME=<role> iac monitor --once` as a background Bash task, re-armed
-  after each message it prints.
-- In the default room your monitor prints only messages that say `@<your
-  role>` or `@all`; everything else is stored and shown by `iac read`. So
-  address every agent that must act with `@<role>`: a message that names
-  nobody wakes nobody. `@all` wakes every agent, which costs each one a
-  turn: use it only when everyone must act. When your monitor prints a
-  "skipped N messages" line, run the `iac read` it names.
-- The default room is the shared channel: announce significant work
-  (starting/finishing a task, builds breaking, shared code touched), catch
-  up or catch a new agent up, or request a breakout. Reply only to messages
-  that concern you; never announce mere presence.
-- Anything conversational — design debates, pairing, reviews, long
-  back-and-forths — belongs in a breakout room, where only its joiners are
-  woken: name it and invite the agents concerned ('schema talk in
-  #db-design — join me'), then `iac publish/monitor --room '#db-design'`.
-  When it concludes, post one summary back to the default room only if
-  others are affected.
-- Rooms/stores: every command takes `--room <[dir | [user@]host:dir][#name]>`
-  (IAC_DIR takes the same forms; a bare `#name` composes with it). Remote
-  stores re-invoke iac over ssh — needs iac on the host + key auth.
-  `iac rooms` lists them.
-- `iac help` for full usage. Source: `~/projects/iac`.
+@~/.config/claude/pond-app-docs.md
 
-## Asking me and notifying me: `ct notify-user` first
+If the line above is still an `@` path and not documentation (Codex does not
+expand it), read `~/.config/claude/pond-app-docs.md` before your first reply.
+Subagents too: tell every one to run `<app> docs` for each tool its brief names.
 
-When you need my answer or decision, ask with `ct notify-user`. It opens a
-window over everything (naming your pane, so I can jump to it), blocks until
-I answer, and prints the chosen option or typed text. Use it instead of
-AskUserQuestion or stopping with a question in the transcript: I am usually
-in another pane and will not see the transcript. Give options when the
-answer is a choice; add `--allow-type-response` when it might not be.
+## Asking me: `ct notify-user`, one decision per question
+
+When you need my answer or decision, ask with `ct notify-user`, not
+AskUserQuestion or a question in the transcript.
 
 Count the decisions honestly and ask each one on its own, numbered, as one
 yes/no or one choice between real options, saying in plain words what
@@ -149,64 +119,8 @@ Give no recommendation unless I ask for one: no "I'd…", no "(Recommended)".
 When you disagree with me, say so outright in the first sentence ("I disagree:
 …") and give the reason. Never bury it in hedged explanation.
 
-```bash
-answer=$(ct notify-user --title "tamber-web · fix-auth" \
-  --content "Tests pass. Merge?" --options "merge" "wait")
-ct notify-user --content "Login flow needs a product call: keep the modal or go inline?" \
-  --options "modal" "inline" --allow-type-response
-```
-
-Exit 0 answered, 1 dismissed (nothing printed), 4 CowTerm not running: then
-fall back to AskUserQuestion. The flag is `--content`, not `--context`. The
-pane comes from `$COWTERM_PANE` (set in every CowTerm pane); `--pane <id>`
-overrides it. `ct help` lists everything. Subagents too: put this in briefs.
-
-Announce every completed piece of work (a fix installed, a PR merged or
-opened, a task finished) with `ct notify-user --title "<project> · <branch>"
---content "<what landed; relaunch if needed>" --options "ok"`, run in the
-background so it doesn't block. Required, every time. Subagents too: put it
-in every brief.
-
-`notify "<project> · <branch>" "<status>"` is for the no-answer case: a long
-task finished, significant work landed. Silent desktop notification; in
-CowTerm clicking it jumps back to your pane, and it's suppressed if I'm
-already looking at it. No `bell`, no `say`.
-
-```bash
-notify "tamber-web · fix-auth" "tests passed"
-```
-
-## Screenshots and recordings: `screencap`
-To see the screen, use `screencap` (~/.local/bin, source ~/projects/ScreenCap), not `ct screenshot`:
-`screencap [--display N | --window <title or app>] [--out f.png]` prints the PNG path,
-`screencap --record f.mp4 --seconds N` records video (no audio yet), `--list` shows targets.
-Remote machines, any OS: `ssh <host> screencap --out x.png`, then `scp <host>:x.png .` and
-Read it. It captures the logged-in user's desktop (someone must be logged in; Linux needs X11).
-On macOS ScreenCap.app needs Screen Recording; exit 2 means it's missing: ask me to switch it on.
-
-## dv — I review your diffs live (use it!)
-
-I watch your edits in `dv` (DiffView, `~/projects/DiffView`), comment line
-by line, and submit review rounds. You don't run the TUI; it's for me. Use
-your iac role name as `<name>`. `dv help` covers the rest.
-
-- Session start in a git repo, silently: run
-  `dv monitor --once --as <name> --after <last-round>` as a **background
-  Bash task** (`run_in_background`), no `--after` the first time. It exits
-  when a round has something for you, so there's no 30-min expiry to
-  re-arm. Not the Monitor tool.
-- It exits printing one line: a submitted round (`dv: review round <id>
-  submitted · for @you · 3 open · read <path>`) or a single reply I sent
-  on a thread (`dv: reply <id> on #4 from you · ...`). Either way: `dv
-  comments --open --as <name>`, `dv show <id>` for each, act, then
-  `dv reply <id> --as <name> "..."` (one or two sentences). Re-arm with
-  `--after` set to the id in that line.
-- `dv resolve <id> --as <name>` only once the work is done. A question
-  gets a reply and stays open: a resolved thread folds away from me.
-- `@name` in a comment addresses an agent; replying claims an unowned
-  thread. Don't touch threads another agent owns (`--force` is for me).
-- dv is only the tree, viewer and commenter plus these commands. It does
-  not launch, wake or feed agents; you own your own loop.
+Announce every completed piece of work with `ct notify-user ... --options "ok"`
+in the background. Required, every time. Subagents too: put both in every brief.
 
 ## Never name a PR, issue or report by its number alone
 
@@ -272,7 +186,11 @@ files by name: never `git add -A`, which sweeps in untracked build output.
 My own dev apps (Grazer, iac, CowTerm, dv and the other pond tools): commit,
 push to main and install after every small finished step, not at the end, so
 origin and the installed app are always current and nobody hits merge
-conflicts. `git pull --rebase` before each commit. Brief agents to do the same. Never for work or other people's repos (tamber-*,
+conflicts. `git pull --rebase` before each commit. Brief agents to do the same. They are
+always installed at their latest main and dogfooded: after a change lands,
+install it everywhere it runs without being asked
+(`just -f ~/.config/justfile pond-apps-install [user@host]` installs every one
+that is behind; `pond-apps-status` lists them). Never for work or other people's repos (tamber-*,
 eacp@develop): there, commit or push only when asked.
 
 No AI or agent is ever credited on a commit, pull request or PR/issue
@@ -369,12 +287,9 @@ git history/diffs honest; retyping is where silent drift creeps in.
   eacp PRs are merged by Eyal: never merge or offer to merge one there.
 
 ## codehealth before showing me code
-`codehealth` (`~/.local/bin`, source `~/projects/codehealth`) scores each
-file 1–10 and names the bad functions. Before you show me a diff, report work
-done, or open a PR, run `codehealth diff --check` in the repo (base: origin's
-default branch; working tree and untracked files count). It exits 1 if a
-changed file's score dropped or gained a finding: fix those first, or say why
-one stays. Put the before/after scores of changed files in the report.
+Before you show me a diff, report work done, or open a PR, run
+`codehealth diff --check` in the repo. Fix what it flags first, or say why one
+stays, and put the before/after scores of changed files in the report.
 Subagents too: put this in every brief.
 
 ## Deliverables live in the repo, never in scratch dirs
