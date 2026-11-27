@@ -52,6 +52,7 @@ git/*
 !flake.lock
 !home/
 !darwin/
+!linux/
 !nix/
 !Dockerfile
 !setup.sh

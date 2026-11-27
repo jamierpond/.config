@@ -15,6 +15,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Linux system config (systemd units, /etc) on Ubuntu. Its branch must match
+    # nixpkgs's release (lib.trivial.release), or evaluation stops with an error.
+    system-manager = {
+      url = "github:numtide/system-manager/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Neovim 0.12+ (tracks latest nightly).
     # Consumed via its prebuilt `packages.<system>.default` (see neovimOverlay
     # below), so its nixpkgs must NOT follow ours — the nix-community Cachix only
@@ -22,7 +29,7 @@
     neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
   };
 
-  outputs = { self, nixpkgs, home-manager, nix-darwin, neovim-nightly-overlay, ... }:
+  outputs = { self, nixpkgs, home-manager, nix-darwin, system-manager, neovim-nightly-overlay, ... }:
     let
       lib = nixpkgs.lib;
 
@@ -83,6 +90,14 @@
         "jamie@ci" = mkHome {
           system = "x86_64-linux";
           username = "jamie";
+        };
+      };
+
+      # Ubuntu system config (system-manager), applied by `just switch` on the
+      # machine whose hostname matches
+      systemConfigs = {
+        macprorack = system-manager.lib.makeSystemConfig {
+          modules = [ ./linux/macprorack.nix ];
         };
       };
 

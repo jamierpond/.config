@@ -61,7 +61,17 @@ switch:
         just darwin-switch; \
     else \
         {{ home_manager }} switch --flake .#{{ username }}@{{ hostname }}; \
+        just linux-system-switch; \
     fi
+
+# Linux: apply this machine's system config (systemConfigs.<hostname>, via system-manager) if the flake has one (requires sudo)
+linux-system-switch:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ "$(nix eval .#systemConfigs --apply 'configs: builtins.hasAttr "{{ hostname }}" configs')" != true ]; then
+        exit 0
+    fi
+    nix run --inputs-from . system-manager -- switch --flake .#{{ hostname }} --sudo
 
 # Apply config with verbose output
 switch-debug:
@@ -250,17 +260,3 @@ windows-add-ssh-user destination user *public_key_file:
 # Make a standard, key-only ssh account on a Mac (asks for that Mac's administrator password); with a public key file, install that key
 macos-add-ssh-user destination user *public_key_file:
     bin/scripts/macos-add-ssh-user {{destination}} {{user}} {{public_key_file}}
-
-# Linux: install the once-a-minute check that restarts wifi, reloads its driver, then reboots while the gateway is unreachable (asks for sudo). Optional: --lock-wifi-band a (5 GHz) or bg (2.4 GHz)
-wifi-keep-connected-install *lock_wifi_band:
-    bin/scripts/wifi-keep-connected-install {{ lock_wifi_band }}
-
-# macprorack: install the wifi check and keep its wifi on 5 GHz, so it stops bouncing between the router's two bands (asks for sudo; wifi drops for a few seconds)
-macprorack-stay-online:
-    bin/scripts/wifi-keep-connected-install --lock-wifi-band a
-
-# Ubuntu: install every pending apt update, kernel included (asks for sudo). Reboot afterwards to run the new kernel.
-apt-upgrade:
-    sudo apt update
-    sudo apt full-upgrade -y
-    sudo apt autoremove -y
