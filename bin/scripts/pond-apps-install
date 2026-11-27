@@ -6,7 +6,8 @@
 #
 # For each app with a checkout in ~/projects: pull main, and if the installed
 # program is missing or older than the last commit, run the repo's
-# `just install`. A checkout that is not on main or has uncommitted changes is
+# `just install`, or `just install-without-coverage` where that fails (the
+# line-coverage build does not link on Linux). A checkout that is not on main or has uncommitted changes is
 # left alone and named. --status only reports. With a host, the same runs
 # there over ssh after pulling ~/.config.
 #
@@ -90,9 +91,14 @@ for app in "${apps[@]}"; do
         continue
     fi
 
-    if (cd "$repo" && just install > "/tmp/pond-apps-install-$name.log" 2>&1); then
+    log="/tmp/pond-apps-install-$name.log"
+
+    if (cd "$repo" && just install > "$log" 2>&1); then
         touch "$installed"
         echo "$name: installed $head"
+    elif (cd "$repo" && just install-without-coverage >> "$log" 2>&1); then
+        touch "$installed"
+        echo "$name: installed $head without line coverage, because just install failed"
     else
         failures=$((failures + 1))
         echo "$name: just install FAILED; log in /tmp/pond-apps-install-$name.log"
