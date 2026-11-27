@@ -30,6 +30,9 @@ if [[ -n "$host" ]]; then
         "\$SHELL -lc 'git -C ~/.config pull --ff-only --quiet; ~/.config/bin/scripts/pond-apps-install $forwarded'"
 fi
 
+# A shell started by ssh may lack the folders the build tools live in.
+PATH="$HOME/.local/bin:$HOME/.nix-profile/bin:/etc/profiles/per-user/$USER/bin:/opt/homebrew/bin:$PATH"
+
 # name | repo folder in ~/projects | installed program, relative to ~/.local
 apps=(
     "dv|DiffView|bin/diffview"
