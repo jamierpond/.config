@@ -241,6 +241,18 @@ info:
     @echo "Flake inputs:"
     @nix flake metadata 2>/dev/null | grep -A 100 "Inputs:" || echo "  (flake not initialized)"
 
+# Pull and install every pond dev app whose installed program is behind its main, here or on user@host
+pond-apps-install host="":
+    bin/scripts/pond-apps-install {{ host }}
+
+# Say which pond dev apps are installed and current, here or on user@host
+pond-apps-status host="":
+    bin/scripts/pond-apps-install --status {{ host }}
+
+# Gather `<app> docs` from every pond tool into claude/pond-app-docs.md and print it
+pond-app-docs:
+    bin/scripts/pond-app-docs --print
+
 # Make ~/.config/claude the Claude Code config dir and link per-repo memory (see claude/README.md)
 claude-sync:
     bin/scripts/claude-sync
@@ -260,3 +272,7 @@ windows-add-ssh-user destination user *public_key_file:
 # Make a standard, key-only ssh account on a Mac (asks for that Mac's administrator password); with a public key file, install that key
 macos-add-ssh-user destination user *public_key_file:
     bin/scripts/macos-add-ssh-user {{destination}} {{user}} {{public_key_file}}
+
+# Create a 1Password service account per machine that reads the Tamber-Development and Tamber-Local vaults, and write its token to ~/.jamie/secret there ("local" is this machine, anything else an ssh host)
+tamber-dev-service-account +machines:
+    bin/scripts/op-create-tamber-dev-service-account {{machines}}

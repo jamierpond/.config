@@ -1,0 +1,100 @@
+#!/bin/bash
+# Brings every pond dev app on a machine up to its repo's latest main and
+# installs it, so the installed programs are always the current ones.
+#
+# usage: pond-apps-install [--status] [user@host]
+#
+# For each app with a checkout in ~/projects: pull main, and if the installed
+# program is missing or older than the last commit, run the repo's
+# `just install`. A checkout that is not on main or has uncommitted changes is
+# left alone and named. --status only reports. With a host, the same runs
+# there over ssh after pulling ~/.config.
+#
+# CowTerm is not in the list: its app, phone and headless installs are rolled
+# out from its own repo (just install, just install-headless-on-host).
+set -u
+
+statusOnly=0
+host=""
+for argument in "$@"; do
+    case "$argument" in
+        --status) statusOnly=1 ;;
+        *) host="$argument" ;;
+    esac
+done
+
+if [[ -n "$host" ]]; then
+    forwarded=""
+    [[ $statusOnly -eq 1 ]] && forwarded="--status"
+    exec ssh -o BatchMode=yes "$host" \
+        "\$SHELL -lc 'git -C ~/.config pull --ff-only --quiet; ~/.config/bin/scripts/pond-apps-install $forwarded'"
+fi
+
+# name | repo folder in ~/projects | installed program, relative to ~/.local
+apps=(
+    "dv|DiffView|bin/diffview"
+    "iac|iac|bin/iac"
+    "screencap|ScreenCap|bin/screencap"
+    "codehealth|codehealth|bin/codehealth"
+    "lockstep|lockstep|bin/lockstep"
+    "ptop|ptop|bin/ptop"
+    "grazer|Grazer|bin/grazer"
+    "rudder|Rudder|bin/rudder"
+    "queendash|QueenDash|bin/queendash"
+)
+
+getModificationTime() {
+    date -r "$1" +%s 2> /dev/null || echo 0
+}
+
+failures=0
+
+for app in "${apps[@]}"; do
+    IFS='|' read -r name folder program <<< "$app"
+    repo="$HOME/projects/$folder"
+    installed="$HOME/.local/$program"
+
+    if [[ ! -d "$repo/.git" ]]; then
+        echo "$name: no checkout in ~/projects/$folder; skipped"
+        continue
+    fi
+
+    branch=$(git -C "$repo" branch --show-current)
+    changedFiles=$(git -C "$repo" status --short | wc -l | tr -d ' ')
+
+    if [[ "$branch" != "main" || "$changedFiles" != "0" ]]; then
+        echo "$name: checkout is on '$branch' with $changedFiles uncommitted files; left alone"
+        continue
+    fi
+
+    if [[ $statusOnly -eq 0 ]]; then
+        git -C "$repo" pull --ff-only --quiet || echo "$name: could not pull main"
+    else
+        git -C "$repo" fetch --quiet
+    fi
+
+    behindOrigin=$(git -C "$repo" rev-list --count HEAD..origin/main 2> /dev/null || echo 0)
+    lastCommit=$(git -C "$repo" log -1 --format=%ct)
+    head=$(git -C "$repo" rev-parse --short HEAD)
+
+    if [[ -e "$installed" && $(getModificationTime "$installed") -ge $lastCommit && "$behindOrigin" == "0" ]]; then
+        echo "$name: installed and current ($head)"
+        continue
+    fi
+
+    if [[ $statusOnly -eq 1 ]]; then
+        echo "$name: BEHIND (checkout $head, $behindOrigin commits behind origin, installed program older than the last commit or missing)"
+        continue
+    fi
+
+    if (cd "$repo" && just install > "/tmp/pond-apps-install-$name.log" 2>&1); then
+        touch "$installed"
+        echo "$name: installed $head"
+    else
+        failures=$((failures + 1))
+        echo "$name: just install FAILED; log in /tmp/pond-apps-install-$name.log"
+        tail -5 "/tmp/pond-apps-install-$name.log"
+    fi
+done
+
+exit $((failures > 0))

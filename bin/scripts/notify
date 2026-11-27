@@ -4,6 +4,25 @@
 # subprocesses (agent Bash tools). CowTerm turns it into a notification whose
 # click jumps to the pane. No tty found → plain macOS notification.
 
+if [[ "${1:-}" == "docs" && $# -eq 1 ]]; then
+  cat <<'DOCS'
+## notify: a silent desktop notification that jumps back to your pane
+
+Use `notify "<project> · <branch>" "<status>"` when something finished and no
+answer is needed: a long task ended, significant work landed. In CowTerm,
+clicking the notification jumps to the pane that sent it, and it is not shown
+if Jamie is already looking at that pane. It makes no sound. When you need an
+answer, or are announcing completed work, use `ct notify-user` instead.
+
+```bash
+notify "tamber-web · fix-auth" "tests passed"
+```
+
+It always exits 0 and prints nothing.
+DOCS
+  exit 0
+fi
+
 title="$1"; body="${2:-}"
 pid=$$
 while [[ "$pid" -gt 1 ]]; do
