@@ -75,6 +75,18 @@ export GOPATH="$HOME/go"
 alias gitbump="git commit -m 'chore: bump ci, empty commit' --allow-empty"
 alias jf='just $(just --list | tail -n +2 | fzf | awk '\''{ print $1 }'\'')'
 alias bump="gitbump"
+# claude runs through claude-cpp (~/projects/ClaudeCodeCpp, `just install`)
+# on machines that have it; claude-cpp finds the real claude and runs it.
+claude_program() {
+  if command -v claude-cpp >/dev/null 2>&1; then
+    echo claude-cpp
+  else
+    echo claude
+  fi
+}
+claude() {
+  command "$(claude_program)" "$@"
+}
 # spicy runs claude in its own tmux session (spicy-<dir>) so it keeps working
 # after the terminal closes; rerun spicy in the same dir to reattach. Inside
 # tmux already, or without tmux, it just runs claude.
@@ -85,7 +97,7 @@ spicy() {
   fi
   local session_name="spicy-$(basename "$PWD" | tr . _)"
   tmux new-session -A -s "$session_name" -c "$PWD" \
-    "$(printf "%q " claude --dangerously-skip-permissions "$@")"
+    "$(printf "%q " "$(claude_program)" --dangerously-skip-permissions "$@")"
 }
 alias dicy="codex --dangerously-bypass-approvals-and-sandbox"
 alias r="temp-script-edit-run"
