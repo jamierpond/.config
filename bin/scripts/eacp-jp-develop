@@ -35,6 +35,7 @@ fixBranches=(
     eyal/jp/ios-notifications # 294
     eyal/jp/websocket-refused-connection-crash # 296
     eyal/jp/detached-child-outlives-launcher # 306
+    eyal/jp/detached-breaks-away-from-job:eyal/jp/detached-child-outlives-launcher # 309, stacked on 306
 )
 
 shouldPush=1
