@@ -257,6 +257,10 @@ pond-app-docs:
 claude-sync:
     bin/scripts/claude-sync
 
+# Link Antigravity (~/.gemini) rules, custom agents, session hooks, and CLI pilot model (see agy/README.md)
+agy-sync:
+    python3 bin/scripts/agy-sync.py
+
 # Fetch this project's Claude Code sessions from every online Tailscale machine, newest file wins. Run as `just -f ~/.config/justfile claude-session-pull` from the project, or pass its directory.
 claude-session-pull project_directory=invocation_directory():
     bin/scripts/claude-session-sync pull "{{ project_directory }}"

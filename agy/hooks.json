@@ -1,0 +1,11 @@
+{
+  "pond-session-start": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ~/.config/bin/scripts/agy-session-start.py",
+        "timeout": 30
+      }
+    ]
+  }
+}

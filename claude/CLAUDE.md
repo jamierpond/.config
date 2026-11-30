@@ -61,13 +61,14 @@ someone can disagree with, not a status ping.
 
 ## Delegate using the current agent's model family
 
-If and only if the orchestrator is Fable, delegate complicated work —
-multi-file edits, debugging, refactors, codebase research and reviews — to
-Opus (`CLAUDE_CODE_SUBAGENT_MODEL=opus`). Keep Fable's own work to scoping,
-briefing, checking results and one-off lookups.
+Keep the pilot's own work to scoping, briefing, checking results and one-off
+lookups. Delegate multi-file edits, debugging, refactors, codebase research and
+reviews to workers in the same model family — never launch another vendor's CLI
+as a worker:
 
-If the orchestrator is Codex, use Codex subagents with the Astra model
-(`gpt-6-astra`) for delegated work. Do not launch Claude or Opus workers.
+- When the orchestrator is Fable, delegate to Opus (`CLAUDE_CODE_SUBAGENT_MODEL=opus`).
+- When the orchestrator is Codex, delegate to Codex subagents on Astra (`gpt-6-astra`).
+- When the orchestrator is Antigravity (`agy`, Gemini 4 Carbon High), pin `/swarm` workers to `gemini-4-neon-xhigh` (or `gemini-4-neon-high` for small slices) and verifiers to `gemini-4-neon-high` or `gemini-4-carbon-high`; with `invoke_subagent` or `run_workflow`, delegate to the `worker` subagent (`Model: "pro"`, or `Model: "flash"` on `research` for fast read-only sweeps).
 
 ## Handing a task to another machine, detached
 
@@ -102,8 +103,10 @@ into the file imported below, so this is what the installed tools say today:
 
 @~/.config/claude/pond-app-docs.md
 
-If the line above is still an `@` path and not documentation (Codex does not
-expand it), read `~/.config/claude/pond-app-docs.md` before your first reply.
+If the line above is still an `@` path and not documentation (Codex and
+Antigravity do not expand `@`), read `~/.config/claude/pond-app-docs.md` before
+calling any of those tools (`ct`, `dv`, `iac`, `screencap`, `codehealth`,
+`lockstep`, `notify`).
 Subagents too: tell every one to run `<app> docs` for each tool its brief names.
 
 ## Asking me: `ct notify-user`, one decision per question
@@ -227,8 +230,9 @@ git history/diffs honest; retyping is where silent drift creeps in.
   tools and tests take values as parameters; never `setEnv` to steer code.
 - Check for every window shape, not one. Anything laid out by aspect gets
   looked at across the spread (ultrawide → phone portrait) before reporting.
-- Before any multi-file change: Fable delegates to Opus; Codex delegates
-  to Astra (`gpt-6-astra`) through its subagent tools.
+- Before any multi-file change: Fable delegates to Opus, Codex delegates to
+  Astra (`gpt-6-astra`), and Antigravity (`Gemini 4 Carbon High`) delegates to
+  its `worker` subagent (`Model: "pro"`) or `gemini-4-neon-xhigh` swarm workers.
 - Never post synthetic input on Jamie's Mac — no CGEvent, osascript
   keystrokes, computer-use clicks or AppleScript UI scripting — from this
   session or any subagent (standing order on iac, 2026-10-17). Drive apps
