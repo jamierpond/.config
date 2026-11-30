@@ -7,7 +7,7 @@ import shutil
 import subprocess
 
 DEFAULT_PILOT_MODEL = "Gemini 4 Carbon (High)"
-DEFAULT_ALLOWED_PERMISSIONS = [
+STATIC_ALLOWED_PERMISSIONS = [
     "command(iac)",
     "command(regex:IAC_NAME=[^ ]+ iac .*)",
     "command(dv)",
@@ -20,10 +20,17 @@ DEFAULT_ALLOWED_PERMISSIONS = [
     "command(agy)",
     "read_file(/nix)",
     "read_file(/etc/profiles)",
-    "read_file(/Users/jamiepond/.config/claude/memory)",
-    "read_file(/Users/jamiepond/.config/claude/pond-app-docs.md)",
     "read_url(antigravity.google)",
 ]
+
+
+def buildAllowedPermissions(repositoryRoot: Path) -> list[str]:
+    claudeRoot = repositoryRoot / "claude"
+    dynamicReadRules = [
+        f"read_file({(claudeRoot / 'memory').as_posix()})",
+        f"read_file({(claudeRoot / 'pond-app-docs.md').as_posix()})",
+    ]
+    return STATIC_ALLOWED_PERMISSIONS + dynamicReadRules
 
 
 def createHardLinkOrCopy(source: Path, destination: Path) -> None:
@@ -84,21 +91,37 @@ def readJsonObject(filePath: Path) -> dict:
     return json.loads(rawText) if rawText else {}
 
 
-def mergeAllowedPermissions(existingEntries: list[str]) -> list[str]:
+def mergeAllowedPermissions(
+    existingEntries: list[str], requiredEntries: list[str]
+) -> list[str]:
     merged = list(existingEntries)
-    for entry in DEFAULT_ALLOWED_PERMISSIONS:
+    for entry in requiredEntries:
         if entry not in merged:
             merged.append(entry)
     return merged
 
 
-def updateCliSettings(settingsPath: Path) -> None:
+def applyClaudePreferences(agySettings: dict, claudeSettings: dict) -> None:
+    if claudeSettings.get("theme") == "dark":
+        agySettings.setdefault("colorScheme", "dark")
+    if claudeSettings.get("inputNeededNotifEnabled") is True:
+        agySettings.setdefault("notifications", True)
+
+
+def updateCliSettings(
+    settingsPath: Path, claudeSettingsPath: Path, repositoryRoot: Path
+) -> None:
     settingsPath.parent.mkdir(parents=True, exist_ok=True)
     settings = readJsonObject(settingsPath)
+    claudeSettings = readJsonObject(claudeSettingsPath)
     settings["model"] = DEFAULT_PILOT_MODEL
+    applyClaudePreferences(settings, claudeSettings)
 
     permissions = settings.setdefault("permissions", {})
-    permissions["allow"] = mergeAllowedPermissions(list(permissions.get("allow") or []))
+    requiredPermissions = buildAllowedPermissions(repositoryRoot)
+    permissions["allow"] = mergeAllowedPermissions(
+        list(permissions.get("allow") or []), requiredPermissions
+    )
 
     settingsPath.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
 
@@ -108,13 +131,18 @@ def main() -> None:
     geminiHome = Path.home() / ".gemini"
     geminiConfig = geminiHome / "config"
     agySource = repositoryRoot / "agy"
-    claudeInstructions = repositoryRoot / "claude" / "CLAUDE.md"
+    claudeDirectory = repositoryRoot / "claude"
+    claudeInstructions = claudeDirectory / "CLAUDE.md"
 
     linkFile(claudeInstructions, geminiHome / "AGENTS.md")
     linkDirectory(agySource / "rules", geminiConfig / "rules")
     linkDirectory(agySource / "agents", geminiConfig / "agents")
     linkFile(agySource / "hooks.json", geminiConfig / "hooks.json")
-    updateCliSettings(geminiHome / "antigravity-cli" / "settings.json")
+    updateCliSettings(
+        geminiHome / "antigravity-cli" / "settings.json",
+        claudeDirectory / "settings.json",
+        repositoryRoot,
+    )
 
     print(
         f"Synced Antigravity config from {agySource} and {claudeInstructions} "

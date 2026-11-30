@@ -3,7 +3,19 @@ name: worker
 description: Heavy engineering worker for multi-file edits, debugging, refactors, test suites, and code reviews delegated by the Gemini 4 Carbon pilot.
 subagent: true
 mainAgent: true
-model: pro
+model: inherit
+tools:
+  - view_file
+  - write_to_file
+  - replace_file_content
+  - multi_replace_file_content
+  - list_dir
+  - find_by_name
+  - grep_search
+  - run_command
+  - manage_task
+  - search_web
+  - read_url_content
 ---
 
 # Worker Instructions

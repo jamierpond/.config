@@ -159,6 +159,15 @@ nix run home-manager -- switch --flake ".#$FLAKE_CONFIG"
 
 info "Running post-install steps..."
 
+PYTHON_BIN="$(command -v python3 || true)"
+if [[ -z "$PYTHON_BIN" && -x "$HOME/.nix-profile/bin/python3" ]]; then
+  PYTHON_BIN="$HOME/.nix-profile/bin/python3"
+fi
+if [[ -n "$PYTHON_BIN" ]]; then
+  info "Syncing Antigravity config..."
+  "$PYTHON_BIN" "$DOTFILES_DIR/bin/scripts/agy-sync.py" || warn "Could not sync Antigravity config (re-run: just agy-sync)"
+fi
+
 # Set zsh as default shell if not already
 if [[ "$SHELL" != *"zsh"* ]]; then
   ZSH_PATH="$HOME/.nix-profile/bin/zsh"

@@ -68,7 +68,7 @@ as a worker:
 
 - When the orchestrator is Fable, delegate to Opus (`CLAUDE_CODE_SUBAGENT_MODEL=opus`).
 - When the orchestrator is Codex, delegate to Codex subagents on Astra (`gpt-6-astra`).
-- When the orchestrator is Antigravity (`agy`, Gemini 4 Carbon High), pin `/swarm` workers to `gemini-4-neon-xhigh` (or `gemini-4-neon-high` for small slices) and verifiers to `gemini-4-neon-high` or `gemini-4-carbon-high`; with `invoke_subagent` or `run_workflow`, delegate to the `worker` subagent (`Model: "pro"`, or `Model: "flash"` on `research` for fast read-only sweeps).
+- When the orchestrator is Antigravity (`agy`, `Gemini 4 Carbon (High)`), delegate multi-file edits, config audits, refactors, scripts, debugging and reviews rather than implementing inline in the pilot. Run Gemini 4 Neon workers via `/swarm` (`model: "gemini-4-neon-xhigh"`, or `"gemini-4-neon-high"` for small slices; verifiers on `"gemini-4-neon-high"` or `"gemini-4-carbon-high"`) or headless `agy -p "<brief>" --model gemini-4-neon-xhigh --dangerously-skip-permissions`. With `invoke_subagent` or `run_workflow`, use `TypeName: "self"` or `"worker"` with `Model: "inherit"` so the subagent stays on Gemini 4 (`Model: "flash"` on `research` for fast read-only sweeps) — never pass `Model: "pro"`, which silently downgrades to `gemini-3.1-pro-preview`.
 
 ## Handing a task to another machine, detached
 
@@ -80,6 +80,9 @@ repo at `~/projects/<repo>`, branch off `origin/<default>`, pipe the local
 ```bash
 ssh <host> 'tmux new-session -d -s <task> -c ~/projects/<repo> \
   "claude --model opus --dangerously-skip-permissions \"\$(cat ~/tmp/<task>-brief.md)\"; sleep 86400"'
+
+ssh <host> 'tmux new-session -d -s <task> -c ~/projects/<repo> \
+  "agy -p \"\$(cat ~/tmp/<task>-brief.md)\" --model gemini-4-neon-xhigh --dangerously-skip-permissions; sleep 86400"'
 ```
 
 tmux's server lives on the remote, so the session keeps going when the ssh and
@@ -231,8 +234,9 @@ git history/diffs honest; retyping is where silent drift creeps in.
 - Check for every window shape, not one. Anything laid out by aspect gets
   looked at across the spread (ultrawide → phone portrait) before reporting.
 - Before any multi-file change: Fable delegates to Opus, Codex delegates to
-  Astra (`gpt-6-astra`), and Antigravity (`Gemini 4 Carbon High`) delegates to
-  its `worker` subagent (`Model: "pro"`) or `gemini-4-neon-xhigh` swarm workers.
+  Astra (`gpt-6-astra`), and Antigravity (`Gemini 4 Carbon (High)`) delegates to
+  `gemini-4-neon-xhigh` (`/swarm` or `agy -p`) or `self`/`worker` with `Model:
+  "inherit"` (never `Model: "pro"`).
 - Never post synthetic input on Jamie's Mac — no CGEvent, osascript
   keystrokes, computer-use clicks or AppleScript UI scripting — from this
   session or any subagent (standing order on iac, 2026-10-17). Drive apps
@@ -305,20 +309,27 @@ only (downloads, node_modules, browser binaries). Publishing an artifact from a
 scratch path is the same mistake. Brief subagents with the repo path up front.
 
 # This file lives in ~/.config
-This is `~/.config/claude/CLAUDE.md`. `~/.config/claude` is Claude Code's
-config dir (`CLAUDE_CONFIG_DIR`; `~/.claude` links to it). Edit the file
-here, then commit and push ~/.config.
+This is `~/.config/claude/CLAUDE.md`, the shared global instructions read by
+Claude (`CLAUDE_CONFIG_DIR`, linked from `~/.claude`), Codex
+(`~/.codex/AGENTS.md`), and Antigravity (`~/.gemini/AGENTS.md` via `just -f
+~/.config/justfile agy-sync`). Cross-project tool, workflow, script or prompt
+improvements go directly into `~/.config` (`claude/CLAUDE.md`, `agy/`,
+`bin/scripts/`, `justfile`), checked with `codehealth diff --check`, committed,
+and pushed to `~/.config`.
 
 # Writing memories
 Generally when asked to write a file to disk, do so in the repo I'm working in.
-When writing memories, write it to a readme in the repo. Do not put proprietary
-knowledge in Anthropic's walled garden. Auto memory (`~/.claude/projects/*/memory`)
-is symlinked into `~/.config/claude/memory/<repo>`; only public repos' memory is
-committed there (that repo is public), shared across machines; `just claude-sync` in ~/.config sets it up (see
-`~/.config/claude/README.md`).
-
-
-
+Never strand knowledge in vendor-private stores (Anthropic's walled garden or
+`~/.gemini/*/knowledge`). Claude, Codex, and Antigravity all pour learnings back
+into the repo or `~/.config`:
+- Durable repo architecture and rules go in the repo (`AGENTS.md` or `docs/`).
+- Repo-specific feedback and session memories go in
+  `~/.config/claude/memory/<repo>/` (YAML frontmatter `name`, `description`,
+  `metadata.type` plus one line in `MEMORY.md`; run `just -f ~/.config/justfile
+  claude-sync` if the repo isn't linked yet). Claude symlinks
+  `~/.claude/projects/*/memory` there and Antigravity injects `MEMORY.md` at
+  session start; only public repos' memory is allowlisted in
+  `claude/memory/.gitignore` (see `~/.config/claude/README.md`).
 
 ## Computer use: do what was asked, the way it was asked
 - If I say "use app X to do Y", do Y in app X. Don't swap in Bash/file

@@ -18,12 +18,15 @@ irm https://raw.githubusercontent.com/jamierpond/.config/main/windows/setup.ps1 
 ```
 ~/.config/
 ├── zshrc, prompt.zsh, vi-mode.zsh   # Shell
+├── claude/, codex/, agy/             # Shared agent instructions, memory, hooks, settings
 ├── bin/scripts/                      # Utility scripts + short aliases
 ├── nvim/                             # Neovim (lazy.nvim)
 ├── tmux/                             # Tmux (prefix: C-a)
 ├── flake.nix, home/, darwin/         # Nix
-└── justfile                          # just switch / update / gc
+└── justfile                          # just switch / update / gc / claude-sync / agy-sync
 ```
+
+Run `just claude-sync` and `just agy-sync` (plus `python3 bin/scripts/codex-config-dir-migrate.py` for Codex) after cloning to link shared instructions, hooks, per-repo memories, and CLI defaults across Claude Code, Antigravity, and Codex.
 
 ## Linux system config
 

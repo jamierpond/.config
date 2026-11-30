@@ -382,6 +382,17 @@ $alacrittySrc = "$DotfilesDir\windows\alacritty.toml" -replace '\\', '/'
 "[general]`nimport = [`"$alacrittySrc`"]" | Set-Content "$alacrittyDir\alacritty.toml"
 Write-Info "Alacritty config stub written: imports windows/alacritty.toml"
 
+$pythonCommand = Get-Command python -ErrorAction SilentlyContinue
+if ($pythonCommand -and $pythonCommand.Source -notlike "*\WindowsApps\*") {
+    Write-Info "Syncing Antigravity config..."
+    & { $ErrorActionPreference = 'Continue'; & $pythonCommand.Source "$DotfilesDir\bin\scripts\agy-sync.py" }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warn "Could not sync Antigravity config (re-run: python ~/.config/bin/scripts/agy-sync.py)"
+    }
+} else {
+    Write-Warn "Python not found on PATH - skipping Antigravity config sync"
+}
+
 # =============================================================================
 # Dotfiles auto-sync (scheduled task: logon + daily)
 # =============================================================================

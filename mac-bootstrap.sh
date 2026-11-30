@@ -181,6 +181,11 @@ else
   sudo ./result/sw/bin/darwin-rebuild switch --flake ".#${DARWIN_HOST}"
 fi
 
+if command -v python3 >/dev/null 2>&1; then
+  info "Syncing Antigravity config..."
+  python3 "$DOTFILES_DIR/bin/scripts/agy-sync.py" || warn "Could not sync Antigravity config (re-run: just agy-sync)."
+fi
+
 # ---------------------------------------------------------------------------
 # 6. Done
 # ---------------------------------------------------------------------------
