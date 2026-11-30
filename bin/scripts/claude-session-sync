@@ -21,6 +21,7 @@ lock_stale_seconds=600
 transcript_tail_bytes=4096
 session_start_pull_wait_tenths=150
 remote_script='~/.config/bin/scripts/claude-session-sync'
+ssh_config_file="$HOME/.config/ssh/config"
 ssh_options=(-o BatchMode=yes -o ConnectTimeout="$connect_timeout_seconds"
              -o ServerAliveInterval=3 -o ServerAliveCountMax=2)
 
@@ -62,12 +63,21 @@ get_this_host_name() {
     printf '%s' "${name:-$(hostname)}"
 }
 
-# MagicDNS short name of each online Tailscale computer. ssh users come from
-# ~/.ssh/config (~/.config/ssh/config); an unreachable host costs one connect timeout.
+# Short name of every Host alias and HostName in ~/.config/ssh/config.
+list_ssh_config_machine_names() {
+    [ -r "$ssh_config_file" ] || return 0
+    awk 'tolower($1) == "host" || tolower($1) == "hostname" { for (i = 2; i <= NF; i++) print $i }' \
+        "$ssh_config_file" | tr -d '\r' | sed 's/\..*//' | sort -u
+}
+
+# MagicDNS short name of each online Tailscale computer that ~/.config/ssh/config
+# names. Any other tailnet machine has no copy of this script, and on the Parallels
+# Windows VM every refused connection left an sshd.exe spinning a core.
 list_online_peers() {
     tailscale status --json 2>/dev/null \
         | jq -r '.Peer[]? | select(.Online and (.OS | IN("macOS", "windows", "linux"))) | .DNSName' \
-        | tr -d '\r' | sed 's/\..*//'
+        | tr -d '\r' | sed 's/\..*//' \
+        | grep -Fx -f <(list_ssh_config_machine_names)
 }
 
 # "mtime<TAB>size<TAB>tail<TAB>path" for every file under the slug dir, skipping memory
