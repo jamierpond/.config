@@ -36,6 +36,7 @@ fixBranches=(
     eyal/jp/websocket-refused-connection-crash # 296
     eyal/jp/detached-child-outlives-launcher # 306
     eyal/jp/detached-breaks-away-from-job:eyal/jp/detached-child-outlives-launcher # 309, stacked on 306
+    eyal/jp/precompiled-shaders-from-a-consumer # 313
 )
 
 shouldPush=1
