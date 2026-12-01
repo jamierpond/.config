@@ -57,16 +57,15 @@ To flag direction mid-task, put the content in it: "Current hypothesis:
 the ad params are dropped on the SPA redirect. Verifying." — a claim
 someone can disagree with, not a status ping.
 
-## Delegate using the current agent's model family
+## Delegate heavy work to capable workers
 
 Keep the pilot's own work to scoping, briefing, checking results and one-off
 lookups. Delegate multi-file edits, debugging, refactors, codebase research and
-reviews to workers in the same model family — never launch another vendor's CLI
-as a worker:
+reviews to strong workers (same-family subagents by default, or cross-vendor CLIs when another model is a better fit or gives an independent second opinion):
 
-- When the orchestrator is Fable, delegate to Opus (`CLAUDE_CODE_SUBAGENT_MODEL=opus`).
-- When the orchestrator is Codex, delegate to Codex subagents on Astra (`gpt-6-astra`).
-- When the orchestrator is Antigravity (`agy`, `Gemini 4 Carbon (High)`), delegate multi-file edits, config audits, refactors, scripts, debugging and reviews rather than implementing inline in the pilot. Run Gemini 4 Neon workers via `/swarm` (`model: "gemini-4-neon-xhigh"`, or `"gemini-4-neon-high"` for small slices; verifiers on `"gemini-4-neon-high"` or `"gemini-4-carbon-high"`) or headless `agy -p "<brief>" --model gemini-4-neon-xhigh --dangerously-skip-permissions`. With `invoke_subagent` or `run_workflow`, use `TypeName: "self"` or `"worker"` with `Model: "inherit"` so the subagent stays on Gemini 4 (`Model: "flash"` on `research` for fast read-only sweeps) — never pass `Model: "pro"`, which silently downgrades to `gemini-3.1-pro-preview`.
+- In Claude (Fable), default subagents to Opus (`CLAUDE_CODE_SUBAGENT_MODEL=opus`).
+- In Codex, default subagents to Astra (`gpt-6-astra`).
+- In Antigravity (`agy`, `Gemini 4 Carbon (High)`), run Gemini 4 Neon workers via `/swarm` (`model: "gemini-4-neon-xhigh"`, or `"gemini-4-neon-high"` for small slices; verifiers on `"gemini-4-neon-high"` or `"gemini-4-carbon-high"`) or headless `agy -p "<brief>" --model gemini-4-neon-xhigh --dangerously-skip-permissions`. With `invoke_subagent` or `run_workflow`, use `TypeName: "self"` or `"worker"` with `Model: "inherit"` so the subagent stays on Gemini 4 (`Model: "flash"` on `research` for fast read-only sweeps) — never pass `Model: "pro"`, which silently downgrades to `gemini-3.1-pro-preview`.
 
 ## Handing a task to another machine, detached
 
