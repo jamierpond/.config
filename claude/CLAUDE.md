@@ -1,7 +1,5 @@
 # Why use more word when less word do trick?
 
-Seriously. I mean it.
-
 Short is not terse. Write whole sentences I can follow on one read, with the
 context a question needs; never clipped fragments or shorthand I have to
 decode. Fewer words, not missing ones. Subagents too: put this in every brief.
@@ -270,10 +268,9 @@ git history/diffs honest; retyping is where silent drift creeps in.
 - Replacing something deletes the old code and its shims in the same
   change. A test that tests nothing gets deleted.
 - Use what the codebase already has before writing anything: its utilities
-  (eacp's `Docs/Toolbox.md`), its patterns (load a library the way the
-  plugin host does), its macros (Miro's reflection macro; a hand-written
-  `reflect` only for a field serialised differently from its value). A
-  file-local helper that duplicates one is a review failure.
+  (eacp's `Docs/Toolbox.md`), its containers (`EA::Vector`, `EA::OwningPointer`
+  from `ea_data_structures` over `std::vector`), its patterns, its macros
+  (`Miro::JSON`, `MIRO_REFLECT_MEMBERS`). Duplicating one is a review failure.
 - A fix for a test, demo or CI flake stays in the test, demo or CI. It
   never changes library or framework behaviour for every consumer.
 - Tests don't depend on demo apps. A test that needs a crashing or separate
