@@ -249,6 +249,10 @@ pond-apps-install host="":
 pond-apps-status host="":
     bin/scripts/pond-apps-install --status {{ host }}
 
+# Run tamber-web's `just test` at <sha> on the Windows build box, in its own worktree
+tamber-windows-test branch sha *flags:
+    bin/scripts/tamber-windows-just-test {{ branch }} {{ sha }} {{ flags }}
+
 # Gather `<app> docs` from every pond tool into claude/pond-app-docs.md and print it
 pond-app-docs:
     bin/scripts/pond-app-docs --print

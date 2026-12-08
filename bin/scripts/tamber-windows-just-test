@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Usage: tamber-windows-just-test <branch> <sha> [just test flags...]
+# Checks out <sha> of tamber-web in ~/projects/tamber-web-<branch without jp/>
+# on the Windows build box (a worktree, created if missing) and runs `just test`
+# there. OP_SERVICE_ACCOUNT_TOKEN goes over ssh's standard input, never argv.
+set -euo pipefail
+
+if [[ $# -lt 2 ]]; then
+  echo "usage: tamber-windows-just-test <branch> <sha> [just test flags...]" >&2
+  exit 2
+fi
+
+if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" ]]; then
+  echo "tamber-windows-just-test: OP_SERVICE_ACCOUNT_TOKEN is not set here" >&2
+  exit 2
+fi
+
+host="${TAMBER_WINDOWS_HOST:-jamie@tamby-windows}"
+branch="$1"
+sha="$2"
+shift 2
+worktree="tamber-web-${branch#jp/}"
+remoteScript="$(cat <<'REMOTE'
+set -euo pipefail
+runTests() {
+  worktree="$1"
+  sha="$2"
+  shift 2
+  cd ~/projects/tamber-web
+  git fetch -q origin
+  if [[ ! -d ~/projects/"$worktree" ]]; then
+    git worktree add --detach ~/projects/"$worktree" "$sha"
+  fi
+  cd ~/projects/"$worktree"
+  git checkout -q --detach "$sha"
+  echo "tamber-windows-just-test: $(hostname) at $(git rev-parse --short=10 HEAD) in $PWD"
+  pnpm install --frozen-lockfile --silent
+  just test "$@"
+}
+runTests "$@" </dev/null
+REMOTE
+)"
+
+{
+  printf '%s\n' "$OP_SERVICE_ACCOUNT_TOKEN"
+  printf '%s\n' "$remoteScript"
+} | ssh "$host" "read -r OP_SERVICE_ACCOUNT_TOKEN && export OP_SERVICE_ACCOUNT_TOKEN && bash -s -- $(printf '%q ' "$worktree" "$sha" "$@")"
