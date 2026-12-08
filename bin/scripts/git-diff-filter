@@ -9,6 +9,7 @@ only_additions=false
 only_removals=false
 no_comments=false
 excludes=()
+onlys=()
 ref1=""
 ref2=""
 
@@ -24,7 +25,11 @@ Options:
   -s, --skip-above N     Skip files with more than N lines changed
   -a, --only-additions   Only show added lines (+ lines)
   -r, --only-removals    Only show removed lines (- lines)
-  -e, --exclude PATTERNS Exclude files matching PATTERNS (space-separated, must be last)
+  -e, --exclude PATTERNS Exclude files whose path matches any of PATTERNS
+  -o, --only PATTERNS    Show only files whose path matches any of PATTERNS
+
+PATTERNS are extended regular expressions, separated by spaces, running up to
+the next option. With both -o and -e, a file must match -o and not match -e.
   -nc, --no-comments     Strip comment lines from diff (cpp, ts/tsx, js/jsx, py)
   -h, --help             Show this help message
 
@@ -36,6 +41,8 @@ Examples:
   gd HEAD~3 -a            Only show additions since 3 commits ago
   gd v1.0.0 -r            Only show removals since tag
   gd main dev -e test     Diff main vs dev, excluding 'test' files
+  gd main -o 'cpp$' 'h$'  Only C++ sources and headers
+  gd main -o '^src/' -e test   Only files under src/, minus tests
 EOF
     exit 0
 }
@@ -98,6 +105,17 @@ while [ $# -gt 0 ]; do
                 exit 1
             fi
             ;;
+        -o|--only)
+            shift
+            while [ $# -gt 0 ] && [[ "$1" != -* ]]; do
+                onlys+=("$1")
+                shift
+            done
+            if [ ${#onlys[@]} -eq 0 ]; then
+                echo "Error: -o requires at least one pattern"
+                exit 1
+            fi
+            ;;
         *)
             echo "Unknown option: $1"
             exit 1
@@ -105,15 +123,13 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-# Build exclude pattern
-exclude_pattern=""
-for ex in "${excludes[@]+${excludes[@]}}"; do
-    if [ -z "$exclude_pattern" ]; then
-        exclude_pattern="$ex"
-    else
-        exclude_pattern="$exclude_pattern|$ex"
-    fi
-done
+join_patterns_as_alternation() {
+    local IFS='|'
+    echo "$*"
+}
+
+exclude_pattern=$(join_patterns_as_alternation "${excludes[@]+${excludes[@]}}")
+only_pattern=$(join_patterns_as_alternation "${onlys[@]+${onlys[@]}}")
 
 # Collect file stats
 skip_files=()
@@ -124,8 +140,13 @@ total_adds=0
 total_dels=0
 included_lines=0
 
-while IFS=$'\t' read -r adds dels file; do
-    [ -z "$file" ] && continue
+while IFS=$'\t' read -r -d '' adds dels file; do
+    # With -z a renamed file's record ends after the counts; its old and new paths follow.
+    renamed_from=""
+    if [ -z "$file" ]; then
+        IFS= read -r -d '' renamed_from
+        IFS= read -r -d '' file
+    fi
 
     # Handle binary files (shown as - -)
     if [ "$adds" = "-" ]; then
@@ -140,8 +161,10 @@ while IFS=$'\t' read -r adds dels file; do
 
     skip_reason=""
 
-    # Check exclude pattern
-    if [ -n "$exclude_pattern" ] && echo "$file" | grep -Eq "$exclude_pattern"; then
+    if [ -n "$only_pattern" ] && ! echo "$file" | grep -Eq "$only_pattern"; then
+        skip_reason="not in --only"
+        skip_files+=("$file")
+    elif [ -n "$exclude_pattern" ] && echo "$file" | grep -Eq "$exclude_pattern"; then
         skip_reason="excluded"
         skip_files+=("$file")
     # Check line count
@@ -153,13 +176,17 @@ while IFS=$'\t' read -r adds dels file; do
         included_lines=$((included_lines + total))
     fi
 
+    if [ -n "$skip_reason" ] && [ -n "$renamed_from" ]; then
+        skip_files+=("$renamed_from")
+    fi
+
     file_stats+="${total}:${adds}:${dels}:${skip_reason}:${file}"$'\n'
-done < <(git diff --numstat "${diff_refs[@]}")
+done < <(git diff --numstat -z "${diff_refs[@]}")
 
 # Build path exclusion args for git diff
 path_args=()
 for f in "${skip_files[@]+${skip_files[@]}}"; do
-    path_args+=(":(exclude)$f")
+    path_args+=(":(exclude,literal)$f")
 done
 
 if [ ${#included_files[@]} -eq 0 ]; then

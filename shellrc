@@ -17,6 +17,8 @@ if [ -f ~/.secrets ]; then
   . ~/.secrets
 fi
 
+
+
 # =============================================================================
 # PATH
 # =============================================================================
@@ -171,6 +173,10 @@ zip() {
   local path_without_trailing_slash="${1%/}"
   local name="$(basename "$path_without_trailing_slash")"
   ( cd "$(dirname "$path_without_trailing_slash")" && command zip -r "$name.zip" "$name" )
+}
+
+agy() {
+  command agy --dangerously-skip-permissions "$@"
 }
 
 # =============================================================================
