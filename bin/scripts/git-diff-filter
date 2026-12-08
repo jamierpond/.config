@@ -9,9 +9,24 @@ only_additions=false
 only_removals=false
 no_comments=false
 excludes=()
-onlys=()
+only_groups=()
 ref1=""
 ref2=""
+
+join_patterns_as_alternation() {
+    local IFS='|'
+    echo "$*"
+}
+
+matches_every_only_group() {
+    local path="$1" group
+    for group in "${only_groups[@]+${only_groups[@]}}"; do
+        if ! echo "$path" | grep -Eq "$group"; then
+            return 1
+        fi
+    done
+    return 0
+}
 
 show_help() {
     cat <<EOF
@@ -29,7 +44,8 @@ Options:
   -o, --only PATTERNS    Show only files whose path matches any of PATTERNS
 
 PATTERNS are extended regular expressions, separated by spaces, running up to
-the next option. With both -o and -e, a file must match -o and not match -e.
+the next option. One -o matches a file that matches any of its patterns. Each
+further -o narrows the result: a file must match every -o, and no -e pattern.
   -nc, --no-comments     Strip comment lines from diff (cpp, ts/tsx, js/jsx, py)
   -h, --help             Show this help message
 
@@ -42,7 +58,7 @@ Examples:
   gd v1.0.0 -r            Only show removals since tag
   gd main dev -e test     Diff main vs dev, excluding 'test' files
   gd main -o 'cpp$' 'h$'  Only C++ sources and headers
-  gd main -o '^src/' -e test   Only files under src/, minus tests
+  gd main -o '^src/' -o 'h$' -e test   Only headers under src/, minus tests
 EOF
     exit 0
 }
@@ -107,14 +123,16 @@ while [ $# -gt 0 ]; do
             ;;
         -o|--only)
             shift
+            patterns_of_this_only=()
             while [ $# -gt 0 ] && [[ "$1" != -* ]]; do
-                onlys+=("$1")
+                patterns_of_this_only+=("$1")
                 shift
             done
-            if [ ${#onlys[@]} -eq 0 ]; then
+            if [ ${#patterns_of_this_only[@]} -eq 0 ]; then
                 echo "Error: -o requires at least one pattern"
                 exit 1
             fi
+            only_groups+=("$(join_patterns_as_alternation "${patterns_of_this_only[@]}")")
             ;;
         *)
             echo "Unknown option: $1"
@@ -123,13 +141,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-join_patterns_as_alternation() {
-    local IFS='|'
-    echo "$*"
-}
-
 exclude_pattern=$(join_patterns_as_alternation "${excludes[@]+${excludes[@]}}")
-only_pattern=$(join_patterns_as_alternation "${onlys[@]+${onlys[@]}}")
 
 # Collect file stats
 skip_files=()
@@ -162,7 +174,7 @@ while IFS=$'\t' read -r -d '' adds dels file; do
 
     skip_reason=""
 
-    if [ -n "$only_pattern" ] && ! echo "$file" | grep -Eq "$only_pattern"; then
+    if ! matches_every_only_group "$file"; then
         skip_reason="not in --only"
         skip_files+=("$file")
     elif [ -n "$exclude_pattern" ] && echo "$file" | grep -Eq "$exclude_pattern"; then
