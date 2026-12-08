@@ -139,6 +139,7 @@ total_lines=0
 total_adds=0
 total_dels=0
 included_lines=0
+skipped_file_count=0
 
 while IFS=$'\t' read -r -d '' adds dels file; do
     # With -z a renamed file's record ends after the counts; its old and new paths follow.
@@ -176,8 +177,11 @@ while IFS=$'\t' read -r -d '' adds dels file; do
         included_lines=$((included_lines + total))
     fi
 
-    if [ -n "$skip_reason" ] && [ -n "$renamed_from" ]; then
-        skip_files+=("$renamed_from")
+    if [ -n "$skip_reason" ]; then
+        skipped_file_count=$((skipped_file_count + 1))
+        if [ -n "$renamed_from" ]; then
+            skip_files+=("$renamed_from")
+        fi
     fi
 
     file_stats+="${total}:${adds}:${dels}:${skip_reason}:${file}"$'\n'
@@ -240,6 +244,6 @@ echo "$diff_output"
     if [ ${#skip_files[@]} -gt 0 ]; then
         printf "Showing: %d lines (%d files), Skipped: %d lines (%d files)\n" \
             "$included_lines" "${#included_files[@]}" \
-            "$((total_lines - included_lines))" "${#skip_files[@]}"
+            "$((total_lines - included_lines))" "$skipped_file_count"
     fi
 } >&2
