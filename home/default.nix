@@ -281,6 +281,13 @@ in
     fi
   '';
 
+  # The Cloudflare CLI (npm package "cf") is not in nixpkgs, and the Nix store is read-only, so it goes in ~/.local
+  home.activation.installCloudflareCommandLine = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ ! -x "$HOME/.local/bin/cf" ]; then
+      PATH="${pkgs.nodejs_22}/bin:$PATH" ${pkgs.nodejs_22}/bin/npm install --global cf --prefix "$HOME/.local"
+    fi
+  '';
+
   # Home-manager state version (don't change after initial setup)
   home.stateVersion = "24.05";
 }

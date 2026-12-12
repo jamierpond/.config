@@ -223,6 +223,14 @@ if (-not $ptInstalled) {
     Write-Info "PowerToys already installed"
 }
 
+# Cloudflare CLI - an npm package, not in scoop; npm comes with scoop's nodejs.
+if (-not (Get-Command cf -ErrorAction SilentlyContinue)) {
+    Write-Info "Installing the Cloudflare CLI via npm..."
+    npm install --global cf
+} else {
+    Write-Info "Cloudflare CLI already installed"
+}
+
 # =============================================================================
 # 1Password CLI sign-in
 # =============================================================================

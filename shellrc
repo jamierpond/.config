@@ -185,7 +185,6 @@ agy() {
 alias smu="git submodule update --init"
 alias smur="git submodule update --init --recursive"
 alias gtree="git ls-files | tree --fromfile"
-alias cf="git --no-pager diff --name-only"
 alias grape="git grep"
 alias wtl="git worktree list"
 alias wtp="git worktree prune"
